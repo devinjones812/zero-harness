@@ -52,17 +52,17 @@ async def pick_configured(default: str | None = None) -> str | None:
 
 
 async def pick_model(name: str, selected: str | None = None) -> str | None:
-    """The newest model of each family, with "more…" for all models, newest first. Starts on `selected`, or on the
-    current model."""
+    """The newest model of each family, with "more…" for all models. Both lists are by name, so a provider that
+    serves many vendors (e.g. Venice) groups each vendor's models. Starts on `selected`, or on the current model."""
     selected = selected or current()[1]
-    latest = listing.latest(name)
+    latest = sorted(listing.latest(name))
     if latest:
         choice = await questionary.select(
             "model:", choices=[*latest, MORE], default=selected if selected in latest else None
         ).ask_async()
         if choice != MORE:
             return choice
-    every = listing.every(name)
+    every = sorted(listing.every(name))
     return await questionary.select(
         "model (type to filter):",
         choices=every,

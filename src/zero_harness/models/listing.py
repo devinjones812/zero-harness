@@ -33,7 +33,8 @@ def latest(name: str) -> list[str]:
     newest = {}
     for model_id, entry in known(name).items():
         current = newest.get(entry["family"])
-        if current is None or entry["released"] > current[1]["released"]:
+        # On a tie, the shorter id: the base model, not its -fast or -pro variant.
+        if current is None or (entry["released"], -len(model_id)) > (current[1]["released"], -len(current[0])):
             newest[entry["family"]] = (model_id, entry)
     ordered = sorted(newest.values(), key=lambda pair: pair[1]["released"], reverse=True)
     cutoff = (date.today() - timedelta(days=CURRENT_DAYS)).isoformat()
