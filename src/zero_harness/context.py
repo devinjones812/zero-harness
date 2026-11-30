@@ -68,3 +68,4 @@ async def compact(history: list, why: str, tools: list) -> None:
     history[:] = [
         {"role": "user", "content": f"Summary of the conversation so far:\n\n{summary}\n\nContinue from here."}
     ]
+    usage.input_tokens = None

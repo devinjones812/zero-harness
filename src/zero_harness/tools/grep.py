@@ -28,7 +28,7 @@ SCHEMA = {
 
 def run(pattern: str, path: str = ".") -> str:
     result = subprocess.run(
-        [RG, "--line-number", "--no-heading", "--color=never", "--max-columns=300", "-e", pattern, searched(path)],
+        [RG, "--line-number", "--no-heading", "--color=never", "--max-columns=300", "-e", pattern, "--", searched(path)],
         cwd=workdir.root(),
         check=False,
         capture_output=True,

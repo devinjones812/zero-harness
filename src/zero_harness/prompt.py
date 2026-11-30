@@ -6,8 +6,7 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-from zero_harness import config
-from zero_harness.permissions import SCRATCH
+from zero_harness import config, permissions
 
 USER_RULES = config.HOME / "AGENTS.md"
 DEFAULT_RULES = Path(__file__).parent / "defaults" / "rules.md"
@@ -108,12 +107,12 @@ Rules:
 - The user can send messages while you work. They appear between tool calls; follow the latest one.
 - Check your work with the project's existing tests or by running the code. Don't add tests, docs, or config
   the user didn't ask for.
-- Put temporary scripts and files in {SCRATCH}. Edits there need no approval; zero deletes it on exit.
+- Put temporary scripts and files in {permissions.scratch_dir()}. Edits there need no approval; zero deletes it on exit.
 - Answers are for a terminal: short, plain text, no headers. Lead with the result.
 """
 
-SOURCE = Path(__file__).resolve().parent
-REPO = SOURCE.parents[1]
+SOURCE = config.SOURCE
+REPO = config.REPO
 if (REPO / ".git").exists():
     INSTALL = f"It is a git clone at {REPO}, installed editable, so source edits apply when the user restarts zero."
 else:

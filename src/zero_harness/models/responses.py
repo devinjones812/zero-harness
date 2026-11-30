@@ -41,10 +41,10 @@ async def call(client: AsyncOpenAI, model: str, *, instructions, history, tools,
         # Some compatible providers return reasoning summaries as plain strings, which makes pydantic print warnings.
         output=[item.model_dump(exclude_none=True, warnings=False) for item in response.output],
         usage=Usage(
-            input_tokens=usage.input_tokens,
+            input_tokens=usage.input_tokens if usage else 0,
             # Some compatible providers omit input_tokens_details.
-            cached_tokens=usage.input_tokens_details.cached_tokens if usage.input_tokens_details else 0,
-            output_tokens=usage.output_tokens,
+            cached_tokens=usage.input_tokens_details.cached_tokens if usage and usage.input_tokens_details else 0,
+            output_tokens=usage.output_tokens if usage else 0,
         ),
     )
 

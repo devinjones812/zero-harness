@@ -7,7 +7,6 @@ import questionary
 from zero_harness import sessions
 from zero_harness.commands import self_improve
 from zero_harness.tools import todo
-from zero_harness.tools.subagent import tool as subagent
 from zero_harness.ui import notes
 from zero_harness.ui.notes import note
 
@@ -17,7 +16,10 @@ DESCRIPTION = "continue a saved session"
 async def run(history: list, args: str) -> None:
     """/resume opens a picker; /resume <session file> loads that file."""
     if args:
-        path = Path(args)
+        path = Path(args).expanduser()
+        if not path.is_file():
+            note(f"session file not found: {path}")
+            return
     else:
         paths = [path for path in sessions.all_sessions() if path != sessions.current]
         if not paths:
@@ -26,8 +28,13 @@ async def run(history: list, args: str) -> None:
         choices = [questionary.Choice(sessions.label(path), value=path) for path in paths]
         path = await questionary.select("session:", choices=choices).ask_async()
     if path:
-        subagent.cancel_all(drop_reports=True)  # their reports belong to the old session
-        history[:] = sessions.load(path)
+        try:
+            loaded = sessions.load(path)
+        except (OSError, ValueError, KeyError) as error:
+            note(f"could not load session {path}: {error}")
+            return
+        sessions.reset()
+        history[:] = loaded
         replay(history)
         notes.console.export_text()  # Discard the replay; the loaded session has its own capture buffer.
         note(f"resumed: {sessions.title}")

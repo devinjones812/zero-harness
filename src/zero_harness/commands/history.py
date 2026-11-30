@@ -10,7 +10,10 @@ ANYTIME = True
 
 def page(text: str) -> None:
     # less: -R keeps colors, +G opens at the end.
-    subprocess.run(["less", "-R", "+G"], check=False, input=text, text=True)
+    try:
+        subprocess.run(["less", "-R", "+G"], check=False, input=text, text=True)
+    except FileNotFoundError:
+        notes.note("history requires `less` on PATH.")
 
 
 async def run(history: list, args: str) -> None:

@@ -5,7 +5,6 @@ background job). Ctrl+C stops the turn if one is running, else stops subagents, 
 import argparse
 import asyncio
 import os
-import shutil
 import sys
 import traceback
 from dataclasses import dataclass
@@ -73,7 +72,7 @@ def restart() -> None:
     exec skips atexit, so clean up first.
     """
     jobs.cleanup()
-    shutil.rmtree(permissions.SCRATCH, ignore_errors=True)
+    permissions.cleanup_scratch()
     session = str(sessions.current) if sessions.current.exists() else ""
     os.execv(sys.executable, [sys.executable, "-m", "zero_harness.main", "--reloaded", session])
 
@@ -118,7 +117,7 @@ async def ready() -> bool:
         note("Pick a model to start. Change it anytime with /model.")
         await model.run([], "")
         return pickers.current()[0] is not None
-    if not models.has_key(name) and not await model.ask_key(name):
+    if not models.has_key(name) and not await pickers.ask_key(name):
         return False
     await models.ensure_account(name)  # so Tab in /model offers only usable models
     return True
@@ -179,7 +178,8 @@ async def agent_loop(history: list) -> None:
                 raise
             note("[interrupted] Stopped this turn.")
         except errors.recoverable() as error:
-            errors.report(error)
+            note(errors.describe(error), style="red")
+            note("Conversation kept. Send a message to retry.")
         except Exception:  # noqa: BLE001 - one failed turn must not crash zero
             note(traceback.format_exc(), style="red")
         errors.repair(history)

@@ -21,7 +21,10 @@ providers: dict = {}
 
 def load() -> str | None:
     """Refresh the cache if it is over a day old, then load it. Returns a warning if the data is old or missing."""
-    cached = json.loads(PATH.read_text()) if PATH.exists() else {}
+    try:
+        cached = json.loads(PATH.read_text()) if PATH.exists() else {}
+    except (OSError, ValueError):
+        cached = {}
     age = time.time() - PATH.stat().st_mtime if cached.get("version") == VERSION else float("inf")
     if age > DAY:
         try:

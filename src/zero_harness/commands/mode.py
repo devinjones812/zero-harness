@@ -4,6 +4,7 @@ from zero_harness import config
 from zero_harness.ui.notes import note
 
 DESCRIPTION = "set approval mode"
+ANYTIME = True
 MODES = OPTIONS = ["ask", "auto-review", "auto-max"]
 NEEDS_REVIEWER = "needs an OpenAI or TypeSafe key"
 NO_REVIEWER = (

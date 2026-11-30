@@ -52,15 +52,29 @@ async def start(command: str) -> int:
 
 
 def status(job_id: int) -> str:
-    job = jobs[job_id]
+    job = jobs.get(job_id)
+    if job is None:
+        return f"error: unknown job {job_id}"
     code = job.process.returncode
     state = "running" if code is None else f"exited with code {code}"
-    output = job.log.read_text(errors="replace")[-TAIL_CHARS:]
+    output = _tail(job.log, TAIL_CHARS)
     return f"job {job_id} `{job.command}`: {state}\n{output}"
 
 
+def _tail(path: Path, chars: int) -> str:
+    """Read the last `chars` characters of `path` without loading huge logs into memory."""
+    size = path.stat().st_size
+    max_bytes = chars * 4  # worst-case UTF-8 expansion
+    with path.open("rb") as f:
+        if size > max_bytes:
+            f.seek(size - max_bytes)
+        return f.read().decode(errors="replace")[-chars:]
+
+
 def kill(job_id: int) -> str:
-    job = jobs[job_id]
+    job = jobs.get(job_id)
+    if job is None:
+        return f"error: unknown job {job_id}"
     job.reported = True
     kill_group(job.process)
     return f"job {job_id} killed"

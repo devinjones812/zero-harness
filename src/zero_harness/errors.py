@@ -1,9 +1,7 @@
-"""Errors a turn survives. recoverable() lists them, report() shows one to the user, and repair() gives every unanswered
-tool call an output so the next request is valid."""
+"""Errors a turn survives. recoverable() lists them, and repair() gives every unanswered tool call an output so the
+next request is valid."""
 
 import sys
-
-from zero_harness.ui.notes import note
 
 
 class StreamError(Exception):
@@ -23,9 +21,8 @@ def recoverable() -> tuple[type[Exception], ...]:
 INTERRUPTED = "interrupted: this tool did not run or did not finish."
 
 
-def report(error: Exception) -> None:
-    note(str(error) if isinstance(error, RateLimited) else f"error: {type(error).__name__}: {error}", style="red")
-    note("Conversation kept. Send a message to retry.")
+def describe(error: Exception) -> str:
+    return str(error) if isinstance(error, RateLimited) else f"error: {type(error).__name__}: {error}"
 
 
 def repair(history: list) -> None:

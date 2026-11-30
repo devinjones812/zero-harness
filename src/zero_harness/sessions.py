@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from zero_harness import config, usage
+from zero_harness import checkpoints, config, jobs, usage
 from zero_harness.ui import notes
 
 DIR = config.HOME / "sessions"
@@ -54,9 +54,24 @@ def save(history: list) -> None:
     current.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def reset() -> None:
+    """Clear session-scoped state across modules (jobs, subagents, checkpoints, screen). Used by /new and /resume."""
+    from zero_harness.tools.subagent import tool as subagent
+    from zero_harness.ui import user_input
+
+    jobs.detach()
+    subagent.cancel_all(drop_reports=True)
+    checkpoints.clear()
+    if user_input.session is not None:
+        user_input.clear()
+    else:
+        notes.console.printed.clear()
+
+
 def new() -> None:
     """Start a fresh session file with zero cost. The old session stays saved."""
     global current, title, improved
+    reset()
     current, title, improved = DIR / f"{datetime.now():{STAMP}}.json", "", []
     clear_screen()
     usage.cost, usage.priced, usage.input_tokens = 0.0, True, 0
@@ -68,7 +83,7 @@ def load(path: Path) -> list:
     data = json.loads(path.read_text())
     current, title, improved = path, data["title"], data.get("improved", [])
     _screen = data.get("screen", "")
-    usage.cost, usage.input_tokens = data.get("cost", 0.0), data.get("input_tokens")
+    usage.cost, usage.priced, usage.input_tokens = data.get("cost", 0.0), True, data.get("input_tokens")
     return data["history"]
 
 

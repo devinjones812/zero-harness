@@ -9,6 +9,8 @@ from dotenv import load_dotenv
 
 HOME = Path.home() / ".zero"
 PATH = HOME / "config.json"
+SOURCE = Path(__file__).resolve().parent
+REPO = SOURCE.parents[1]
 
 load_dotenv(HOME / ".env", override=True)  # /reload keeps os.environ, so a changed key must replace it
 

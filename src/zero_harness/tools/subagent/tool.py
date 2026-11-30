@@ -84,7 +84,7 @@ async def background(label: str, model: str, level: str | None, task: str, top: 
     shown = " ".join(filter(None, (model, level)))
     detail = f"/watch {label.split()[-1]}  {shown}  {' '.join(task.split())}"
     user_input.subagents[label] = ("waiting", detail)
-    logs[label] = permissions.SCRATCH / f"{label.replace(' ', '-')}.log"
+    logs[label] = permissions.scratch_dir() / f"{label.replace(' ', '-')}.log"
     log = Log(logs[label], f"{label}  {shown}{'  (editing)' if top else ''}\n{task}")
     ending = "stopped"
     try:
@@ -166,26 +166,34 @@ async def work(model: str, level: str | None, task: str, instructions: str, tool
     return text or "(the subagent gave no answer)"
 
 
+_merging = asyncio.Lock()
+
+
 async def merge_back(tree: workdir.Tree, base: str) -> str:
     """Merge the subagent's changes into the user's files, after one approval. Tell the main agent what happened."""
-    writes, conflicts = await asyncio.to_thread(worktrees.plan, tree, base)
-    if not writes and not conflicts:
-        return "\n\n(it changed no files)"
-    report = ""
-    if writes:
-        paths = list(writes)
-        if denied := await permissions.approve_changes(tree.label, [str(tree.repo / path) for path in paths]):
-            return f"\n\nIts changes were not applied: {denied}. Its diff:\n{worktrees.diff(tree, base, paths)}"
-        await asyncio.to_thread(worktrees.apply, tree.repo, writes)
-        note(f"  [{tree.label}] applied changes to {', '.join(paths)}")
-        report += f"\n\nzero applied its changes to: {', '.join(paths)}"
-    if conflicts:
-        note(f"  [{tree.label}] not applied, changed elsewhere too: {', '.join(conflicts)}", style="yellow")
-        report += (
-            f"\n\nNot applied, because these files also changed since it started: {', '.join(conflicts)}. "
-            f"Apply what still fits yourself. Its diff:\n{worktrees.diff(tree, base, conflicts)}"
-        )
-    return report
+    async with _merging:
+        writes, conflicts = await asyncio.to_thread(worktrees.plan, tree, base)
+        if not writes and not conflicts:
+            return "\n\n(it changed no files)"
+        report = ""
+        if writes:
+            paths = list(writes)
+            if denied := await permissions.approve_changes(tree.label, [str(tree.repo / path) for path in paths]):
+                return f"\n\nIts changes were not applied: {denied}. Its diff:\n{worktrees.diff(tree, base, paths)}"
+            # Re-plan after approval in case files changed while waiting for the user.
+            writes, conflicts = await asyncio.to_thread(worktrees.plan, tree, base)
+            if writes:
+                paths = list(writes)
+                await asyncio.to_thread(worktrees.apply, tree.repo, writes)
+                note(f"  [{tree.label}] applied changes to {', '.join(paths)}")
+                report += f"\n\nzero applied its changes to: {', '.join(paths)}"
+        if conflicts:
+            note(f"  [{tree.label}] not applied, changed elsewhere too: {', '.join(conflicts)}", style="yellow")
+            report += (
+                f"\n\nNot applied, because these files also changed since it started: {', '.join(conflicts)}. "
+                f"Apply what still fits yourself. Its diff:\n{worktrees.diff(tree, base, conflicts)}"
+            )
+        return report
 
 
 async def allow_smart(model: str, level: str | None, task: str) -> str | None:

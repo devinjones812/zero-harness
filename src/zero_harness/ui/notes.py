@@ -1,6 +1,7 @@
 """Everything zero prints to scrollback: notes, tool lines, answers, thoughts, and diffs. The Console keeps each print, so
 a resize or /history can render it again at the current width."""
 
+from collections import deque
 import io
 
 import rich.console
@@ -9,13 +10,15 @@ from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
+MAX_PRINTED_ENTRIES = 5_000
+
 
 class Console(rich.console.Console):
-    """Keeps every print call, so a resize or /history can render them again at the current width."""
+    """Keeps recent print calls, so a resize or /history can render them again at the current width."""
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.printed = []
+        self.printed: deque = deque(maxlen=MAX_PRINTED_ENTRIES)
         self.keep = True
 
     def print(self, *objects, **kwargs) -> None:
@@ -127,11 +130,11 @@ def markdown(text: str, max_lines: int | None = None, style: str = "none") -> st
     One column narrower than the space left after the margin, so full-width lines never wrap onto an extra row.
     """
     buffer = io.StringIO()
-    width = console.width - MARGIN - 1
+    width = max(console.width - MARGIN - 1, 1)
     renderer = Console(file=buffer, force_terminal=True, color_system=console.color_system, width=width)
     renderer.print(Markdown(text.strip("\n"), style=style))
     lines = buffer.getvalue().strip("\n").splitlines()
-    return "\n".join(INDENT + line for line in (lines[-max_lines:] if max_lines else lines))
+    return "\n".join(INDENT + line for line in (lines[-max_lines:] if max_lines and max_lines > 0 else lines))
 
 
 def diff(old: str, new: str) -> None:

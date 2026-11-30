@@ -8,8 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from zero_harness import checkpoints
-from zero_harness.permissions import SCRATCH
+from zero_harness import checkpoints, permissions
 from zero_harness.workdir import Tree
 
 # Ignored folders that tests need, linked from the user's repo so a worktree can run them. Shared, not copied.
@@ -51,7 +50,7 @@ def snapshot(top: Path) -> str:
 
 def create(top: Path, base: str, label: str) -> Tree:
     """A worktree of `base`, with the user's dependency folders linked in, standing in for the working directory."""
-    folder = SCRATCH / f"worktree-{uuid.uuid4().hex[:8]}"
+    folder = permissions.scratch_dir() / f"worktree-{uuid.uuid4().hex[:8]}"
     git("worktree", "add", "--detach", str(folder), base, cwd=top)
     for name in DEPENDENCIES:
         if (top / name).is_dir() and not (folder / name).exists():
@@ -93,16 +92,17 @@ def plan(tree: Tree, base: str) -> tuple[dict[str, bytes | None], list[str]]:
 
 
 def apply(top: Path, writes: dict[str, bytes | None]) -> None:
-    """Write a plan to the user's files. /undo restores them as one step."""
-    checkpoints.start()
+    """Write a plan to the user's files. /undo restores them as one step without hijacking an active turn."""
+    bucket: dict[Path, bytes | None] = {}
     for path, content in writes.items():
         file = top / path
-        checkpoints.record(str(file))
+        checkpoints.record(str(file), bucket=bucket)
         if content is None:
             file.unlink(missing_ok=True)
         else:
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(content)
+    checkpoints.commit(bucket)
 
 
 def shown(top: Path, base: str, path: str) -> bytes | None:

@@ -178,9 +178,17 @@ def setup(busy, commands: dict) -> None:
     """
     global session
 
+    live_cache: tuple[str, str, int, int, ANSI] | None = None
+
     def streamed():
-        rows = session.app.output.get_size().rows - 9
-        return ANSI(notes.markdown(live, max_lines=rows, style=live_style))
+        nonlocal live_cache
+        size = session.app.output.get_size()
+        rows = max(size.rows - 9, 1)
+        key = (live, live_style, rows, size.columns)
+        if live_cache is None or live_cache[:4] != key:
+            rendered = ANSI(notes.markdown(live, max_lines=rows, style=live_style)) if live else ANSI("")
+            live_cache = (*key, rendered)
+        return live_cache[4]
 
     def subagent_lines():
         dots = "." * (int(time.monotonic() * 3) % 3 + 1)

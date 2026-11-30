@@ -7,6 +7,7 @@ from zero_harness.ui.notes import note
 
 DEFAULT_TIMEOUT = 120
 MAX_TIMEOUT = 600
+MAX_CAPTURE_BYTES = 200_000  # keep memory bounded before runner.cap trims to 20k chars
 
 SCHEMA = {
     "type": "function",
@@ -43,7 +44,7 @@ async def run(command: str, purpose: str = "", timeout: int = DEFAULT_TIMEOUT, b
     if background:
         job_id = await jobs.start(command)
         return f"started background job {job_id}. You will get a [background] message when it finishes."
-    timeout = min(timeout, MAX_TIMEOUT)
+    timeout = max(1, min(timeout, MAX_TIMEOUT))
     process = await asyncio.create_subprocess_shell(
         command,
         stdin=subprocess.DEVNULL,
@@ -52,19 +53,26 @@ async def run(command: str, purpose: str = "", timeout: int = DEFAULT_TIMEOUT, b
         cwd=workdir.root(),
         start_new_session=True,
     )
-    chunks = []
+    chunks: list[bytes] = []
+    captured = 0
 
     async def collect() -> None:
+        nonlocal captured
         while chunk := await process.stdout.read(65536):
-            chunks.append(chunk)
+            if captured < MAX_CAPTURE_BYTES:
+                take = chunk[: MAX_CAPTURE_BYTES - captured]
+                chunks.append(take)
+                captured += len(take)
 
     try:
         await asyncio.wait_for(asyncio.gather(collect(), process.wait()), timeout)
         ending = ""
     except TimeoutError:
         jobs.kill_group(process)
+        await process.wait()
         ending = f"\n(timed out after {timeout}s and was killed)"
     except asyncio.CancelledError:
         jobs.kill_group(process)
+        await process.wait()
         raise
     return b"".join(chunks).decode(errors="replace") + ending

@@ -19,4 +19,8 @@ SCHEMA = {
 
 
 def run(job_id: int, action: str) -> str:
-    return jobs.status(job_id) if action == "status" else jobs.kill(job_id)
+    if action == "status":
+        return jobs.status(job_id)
+    if action == "kill":
+        return jobs.kill(job_id)
+    return f"error: unknown action {action!r} (expected 'status' or 'kill')"

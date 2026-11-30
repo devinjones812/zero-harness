@@ -5,13 +5,11 @@ import sys
 from datetime import datetime
 
 from zero_harness import config, sessions
-from zero_harness.prompt import REPO
+from zero_harness.config import REPO
 from zero_harness.ui import notes
 from zero_harness.ui.notes import note
 
 DESCRIPTION = "fix zero itself"
-# Runs even while the agent works. It only reads the session and opens a window, so the turn continues.
-ANYTIME = True
 
 BRIEF = """# Self-improve
 
@@ -63,7 +61,7 @@ async def run(history: list, args: str) -> None:
     if checkpoint is None:
         return
     folder = config.HOME / "self-improve" / f"{datetime.now():{sessions.STAMP}}"
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     screen = sessions.screen().splitlines()
     (folder / "screen.txt").write_text("".join(f"{line.rstrip()}\n" for line in screen))
     earlier = ""

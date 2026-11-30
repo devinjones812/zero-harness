@@ -39,6 +39,17 @@ async def run(path: str, old_text: str, new_text: str) -> str:
         diff(old_text, new_text)
     if denied := await approve_edit(str(file)):
         return denied
+    # Re-read after approval so changes made while waiting aren't silently overwritten.
+    if old_text == "":
+        if file.exists():
+            return "error: file was created while waiting for approval. Give old_text to edit it."
+        content = new_text
+    else:
+        current = file.read_text()
+        count = current.count(old_text)
+        if count != 1:
+            return f"error: file changed while waiting for approval; old_text now found {count} times"
+        content = current.replace(old_text, new_text)
     if not in_worktree:  # /undo covers the user's files; worktrees are thrown away
         checkpoints.record(str(file))
     file.parent.mkdir(parents=True, exist_ok=True)

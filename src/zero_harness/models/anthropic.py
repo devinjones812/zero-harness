@@ -32,19 +32,20 @@ async def call(client: AsyncAnthropic, model: str, *, instructions, history, too
         "max_tokens": MAX_TOKENS,
         "system": instructions,
         "messages": messages(history),
-        "thinking": {"type": "adaptive", "display": "summarized"},
         # Caches everything up to the last block, and moves forward as history grows.
         "cache_control": {"type": "ephemeral"},
     }
+    if effort:
+        request["thinking"] = {"type": "adaptive", "display": "summarized"}
+        request["output_config"] = {"effort": effort}
     if tools:
         request["tools"] = [
             {"name": tool["name"], "description": tool["description"], "input_schema": tool["parameters"]}
             for tool in tools
         ]
-    if effort:
-        request["output_config"] = {"effort": effort}
     if tool_choice:
-        request["tool_choice"] = {"type": tool_choice}
+        choice = "any" if tool_choice == "required" else tool_choice
+        request["tool_choice"] = {"type": choice}
     # Always stream: the SDK refuses long non-streaming requests.
     async with client.messages.stream(**request) as stream:
         async for event in stream:
