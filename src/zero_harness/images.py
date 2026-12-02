@@ -1,12 +1,10 @@
 """Images in user messages: a path to an image file in the text attaches it. HEIC files, and images over MAX_EDGE, become
-a JPEG through macOS sips."""
+a JPEG through Pillow."""
 
 import base64
+import io
 import mimetypes
 import re
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 
 from zero_harness.ui.notes import note
@@ -28,41 +26,25 @@ def content(path: str) -> dict:
     """An input_image item with the file inlined as a data URL.
 
     Images within MAX_EDGE are sent unchanged. Larger ones and HEIC become a JPEG at most MAX_EDGE px wide or tall.
-    Without sips (not macOS), images are sent unchanged and HEIC is refused.
     """
+    from PIL import Image, ImageOps  # imported here: Pillow adds startup time and most sessions send no images
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
     file = Path(path).expanduser()
-    mime, data = mimetypes.guess_type(file)[0], None
-    if shutil.which("sips") is None:  # not macOS: no resizing or HEIC conversion
-        if file.suffix.lower() in CONVERT:
-            raise ValueError(f"cannot read HEIC here. Export {file.name} as PNG or JPEG and try again.")
-    elif (side := longest_side(file)) > MAX_EDGE or file.suffix.lower() in CONVERT:
-        mime, data = "image/jpeg", to_jpeg(file, side)
-    data = data or file.read_bytes()
-    return {"type": "input_image", "image_url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}
-
-
-def longest_side(file: Path) -> int:
-    output = sips("-g", "pixelWidth", "-g", "pixelHeight", str(file))
-    sides = re.findall(r"pixel(?:Width|Height): (\d+)", output)
-    if len(sides) != 2:
-        raise ValueError(f"could not read {file.name}. Export it as PNG or JPEG and try again.")
-    return max(int(side) for side in sides)
-
-
-def to_jpeg(file: Path, side: int) -> bytes:
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "image.jpg"
-        resize = ["-Z", str(MAX_EDGE)] if side > MAX_EDGE else []
-        sips(*resize, "-s", "format", "jpeg", str(file), "--out", str(out))
-        return out.read_bytes()
-
-
-def sips(*args: str) -> str:
-    """Run macOS `sips`. Raises ValueError with a readable reason on any failure."""
     try:
-        return subprocess.run(["sips", *args], capture_output=True, text=True, check=True, timeout=30).stdout
-    except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-        raise ValueError(f"could not process {Path(args[-1]).name}. Export it as PNG or JPEG and try again.") from error
+        with Image.open(file) as image:
+            if max(image.size) <= MAX_EDGE and file.suffix.lower() not in CONVERT:
+                mime, data = mimetypes.guess_type(file)[0], file.read_bytes()
+            else:
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                image.thumbnail((MAX_EDGE, MAX_EDGE))
+                buffer = io.BytesIO()
+                image.save(buffer, "JPEG", quality=85)
+                mime, data = "image/jpeg", buffer.getvalue()
+    except OSError as error:  # Pillow's UnidentifiedImageError is an OSError
+        raise ValueError(f"could not read {file.name}. Export it as PNG or JPEG and try again.") from error
+    return {"type": "input_image", "image_url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}
 
 
 def user_message(text: str) -> dict:

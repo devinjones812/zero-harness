@@ -1,20 +1,4 @@
-import base64
-
-import pytest
-
-from zero_harness import images, windows
-
-
-def test_images_are_sent_unchanged_without_sips(tmp_path, monkeypatch):
-    monkeypatch.setattr(images.shutil, "which", lambda name: None)
-    png = tmp_path / "shot.png"
-    png.write_bytes(b"\x89PNG fake")
-    url = images.content(str(png))["image_url"]
-    assert url == "data:image/png;base64," + base64.b64encode(b"\x89PNG fake").decode()
-    heic = tmp_path / "photo.heic"
-    heic.write_bytes(b"x")
-    with pytest.raises(ValueError, match="HEIC"):
-        images.content(str(heic))
+from zero_harness import windows
 
 
 def test_open_window(monkeypatch):
