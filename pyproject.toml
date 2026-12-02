@@ -16,7 +16,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "questionary>=2.1.1",
     "rich>=15.0.0,<16",  # sessions.py reads Console's private record buffer
-    "ripgrep>=15.1.0",
+    "ripgrep>=14.1.0,<15",  # 15.x has wheels only for macOS arm64 and glibc 2.39+ x86_64
     "typesafe-sdk>=0.7.5",
 ]
 

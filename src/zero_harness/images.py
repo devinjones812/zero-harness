@@ -4,6 +4,7 @@ a JPEG through macOS sips."""
 import base64
 import mimetypes
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -27,13 +28,16 @@ def content(path: str) -> dict:
     """An input_image item with the file inlined as a data URL.
 
     Images within MAX_EDGE are sent unchanged. Larger ones and HEIC become a JPEG at most MAX_EDGE px wide or tall.
+    Without sips (not macOS), images are sent unchanged and HEIC is refused.
     """
     file = Path(path).expanduser()
-    side = longest_side(file)
-    if side > MAX_EDGE or file.suffix.lower() in CONVERT:
+    mime, data = mimetypes.guess_type(file)[0], None
+    if shutil.which("sips") is None:  # not macOS: no resizing or HEIC conversion
+        if file.suffix.lower() in CONVERT:
+            raise ValueError(f"cannot read HEIC here. Export {file.name} as PNG or JPEG and try again.")
+    elif (side := longest_side(file)) > MAX_EDGE or file.suffix.lower() in CONVERT:
         mime, data = "image/jpeg", to_jpeg(file, side)
-    else:
-        mime, data = mimetypes.guess_type(file)[0], file.read_bytes()
+    data = data or file.read_bytes()
     return {"type": "input_image", "image_url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}
 
 

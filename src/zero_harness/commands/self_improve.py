@@ -4,7 +4,7 @@ import subprocess
 import sys
 from datetime import datetime
 
-from zero_harness import config, sessions
+from zero_harness import config, sessions, windows
 from zero_harness.config import REPO
 from zero_harness.ui import notes
 from zero_harness.ui.notes import note
@@ -102,7 +102,7 @@ def commit() -> str | None:
 
 
 def open_window(command: str) -> None:
-    """Run `command` in a new macOS Terminal window. Elsewhere, print it for the user to run."""
+    """Run `command` in a new terminal window. If none can open, print it for the user to run."""
     if sys.platform == "darwin":
         script = [
             "on run argv",
@@ -115,4 +115,6 @@ def open_window(command: str) -> None:
         lines = [arg for line in script for arg in ("-e", line)]
         if subprocess.run(["osascript", *lines, command], check=False, capture_output=True).returncode == 0:
             return
+    elif windows.open_window(command):
+        return
     note(f"open a new terminal and run:\n{command}")

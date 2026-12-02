@@ -5,6 +5,7 @@ import sys
 
 import questionary
 
+from zero_harness import windows
 from zero_harness.tools.subagent import tool as subagent
 from zero_harness.ui.notes import note
 
@@ -37,6 +38,8 @@ async def run(history: list, args: str) -> None:
         script.write_text(f"#!/bin/sh\nclear\nprintf '\\033]0;zero {label}\\007'\n{follow}\n")
         script.chmod(0o755)
         await asyncio.to_thread(subprocess.run, ["open", str(script)], check=False)
+        note(f"opened {label} in a new window")
+    elif windows.open_window(follow):
         note(f"opened {label} in a new window")
     else:
         note(f"follow {label} in another terminal: {follow}")

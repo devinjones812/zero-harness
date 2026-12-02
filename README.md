@@ -4,9 +4,17 @@ A lightweight terminal agent harness designed for efficiency and reliability. Un
 
 ![zero adds a missing /clear command to itself with /self-improve](assets/demo.gif)
 
+## Why zero?
+
+Claude Code and Codex are each built around one vendor's models. Hermes and other leading open agent harnesses are large. zero is for people who want an agent they can read and change.
+
+- **Small enough to read.** You can read all of it in an afternoon. Each tool is one short file.
+- **It fixes itself.** When zero gets something wrong, `/self-improve` gives your session to a new zero in its own source. You approve the fix, `/reload`, and keep working.
+- **No lock-in.** Use OpenAI, Anthropic, or any compatible provider. Switch models mid-session and keep the context.
+
 ## Setup
 
-Needs macOS, [uv](https://docs.astral.sh/uv/getting-started/installation/), and an [OpenAI](https://platform.openai.com/api-keys) or [Anthropic](https://platform.claude.com/settings/keys) API key.
+Needs macOS or Linux, [uv](https://docs.astral.sh/uv/getting-started/installation/), and an [OpenAI](https://platform.openai.com/api-keys) or [Anthropic](https://platform.claude.com/settings/keys) API key.
 
 ```bash
 uv tool install https://github.com/devinjones812/zero-harness/archive/main.zip
