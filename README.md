@@ -2,7 +2,7 @@
 
 A lightweight terminal agent harness designed for efficiency and reliability. Under 4,000 lines of Python, 9 tools, and a ~700-word system prompt. Unnecessary features? `ZERO`. **It can also fix itself.** 
 
-![zero fixing a failing test](assets/demo.gif)
+![zero adds a missing /clear command to itself with /self-improve](assets/demo.gif)
 
 ## Setup
 
