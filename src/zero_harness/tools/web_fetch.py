@@ -1,4 +1,4 @@
-from zero_harness.web import backend
+from zero_harness.web import search_provider
 
 SCHEMA = {
     "type": "function",
@@ -16,4 +16,4 @@ SCHEMA = {
 
 
 def run(url: str, objective: str | None = None) -> str:
-    return backend.choose().fetch(url, objective)
+    return search_provider.choose("fetch").fetch(url, objective)

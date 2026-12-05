@@ -10,6 +10,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "anthropic>=2.10.0",
+    "httpx>=0.28",  # web/perplexity.py; the Anthropic and OpenAI SDKs also need it
     "openai>=3.52.0",
     "parallel-web>=1.3.7",
     "pillow>=12",

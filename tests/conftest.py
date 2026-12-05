@@ -5,7 +5,7 @@ import pytest
 from zero_harness import catalog, config
 from zero_harness.models import listing, registry
 
-KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "PARALLEL_API_KEY", "TYPESAFE_API_KEY"]
+KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "PARALLEL_API_KEY", "PERPLEXITY_API_KEY", "TYPESAFE_API_KEY"]
 
 
 def model(family, released, cost=None, efforts=(), agentic=True):

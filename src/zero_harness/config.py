@@ -23,6 +23,7 @@ DEFAULTS = {
     "fast_model": None,
     "fast_effort": None,
     "providers": {},
+    "disabled_skills": [],  # skill folder names in ~/.zero/skills to skip
 }
 # Command reviewers for auto-review mode and the keys they need, in default order.
 REVIEWERS = {"openai": "OPENAI_API_KEY", "jev": "TYPESAFE_API_KEY"}

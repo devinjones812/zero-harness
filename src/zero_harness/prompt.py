@@ -60,23 +60,36 @@ def load_git() -> str:
 
 
 def load_skills() -> str:
-    """List each skills/<name>/SKILL.md by name and description; the agent reads the full file only when needed."""
+    """List each skills/<name>/SKILL.md by name and description, except "disabled_skills"; the agent reads the full
+    file only when needed."""
     lines = []
     for path in sorted(SKILLS.glob("*/SKILL.md")):
+        if path.parent.name in config.get("disabled_skills"):
+            continue
         text = path.read_text()
         meta = text.split("---")[1] if text.startswith("---") else ""
-        description = next(
-            (
-                line.split(":", 1)[1].strip().strip("\"'")
-                for line in meta.splitlines()
-                if line.startswith("description:")
-            ),
-            "",
-        )
-        lines.append(f"- {path.parent.name}: {description} ({path})")
+        lines.append(f"- {path.parent.name}: {description(meta)} ({path})")
     if not lines:
         return ""
     return "\n\n# Skills\n\nBefore a task a skill covers, read its file with read_file.\n" + "\n".join(lines)
+
+
+def description(meta: str) -> str:
+    """The "description:" value from SKILL.md frontmatter: one line, or a YAML block (">" or "|") of indented lines."""
+    rows = meta.splitlines()
+    for i, row in enumerate(rows):
+        if not row.startswith("description:"):
+            continue
+        value = row.split(":", 1)[1].strip()
+        if value[:1] not in (">", "|"):
+            return value.strip("\"'")
+        block = []
+        for line in rows[i + 1 :]:
+            if line.strip() and not line[0].isspace():
+                break
+            block.append(line.strip())
+        return " ".join(line for line in block if line)
+    return ""
 
 
 BASE = f"""You are a coding agent running in the user's terminal.
