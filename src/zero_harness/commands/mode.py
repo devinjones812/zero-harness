@@ -1,3 +1,5 @@
+import os
+
 import questionary
 
 from zero_harness import config
@@ -25,6 +27,8 @@ async def run(history: list, args: str) -> None:
         return
     config.update("mode", mode)
     note(f"mode: {mode} (saved)")
+    if mode == "auto-review":
+        await pick_reviewer()
 
 
 async def pick() -> str | None:
@@ -34,3 +38,20 @@ async def pick() -> str | None:
     current = config.get("mode")
     default = current if current in MODES and not (current == "auto-review" and disabled) else None
     return await questionary.select("mode:", choices=choices, default=default).ask_async()
+
+
+REVIEWER_LABELS = {"openai": "OpenAI Decisions", "jev": "Jev"}
+
+
+async def pick_reviewer() -> None:
+    """Follow-up menu for the auto-review reviewer, only when more than one has a key. Esc keeps the current one."""
+    available = [name for name, env in config.REVIEWERS.items() if os.getenv(env)]
+    if len(available) < 2:
+        return
+    choices = [questionary.Choice(REVIEWER_LABELS[name], value=name) for name in available]
+    prompt = "reviewer (Esc keeps current):"
+    choice = await questionary.select(prompt, choices=choices, default=config.reviewer()).ask_async()
+    if not choice:
+        return
+    config.update("approval_provider", choice)
+    note(f"reviewer: {REVIEWER_LABELS[choice]} (saved)")
